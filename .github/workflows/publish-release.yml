@@ -1,0 +1,31 @@
+name: Publish Public OTA Release
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release binaries
+        uses: actions/checkout@v4
+
+      - name: Publish or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" builds/wtchhand-watch.apk builds/wtchhand-phone.apk --clobber
+          else
+            gh release create "$VERSION" \
+              builds/wtchhand-watch.apk \
+              builds/wtchhand-phone.apk \
+              --title "w(t)chhand $VERSION (Watch 7 + Galaxy S26)" \
+              --notes "Officiële OTA-release voor de w(t)chhand Companion Updater (wtchhand-watch.apk + wtchhand-phone.apk)."
+          fi
